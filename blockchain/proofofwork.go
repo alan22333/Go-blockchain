@@ -51,7 +51,6 @@ func (b *Block)FindNonce() int64{
 			nonce ++
 		}
 	}
-
 	return nonce
 }
 

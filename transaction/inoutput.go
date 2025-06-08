@@ -10,7 +10,7 @@ type TxOutput struct{
 type TxInput struct{
 	TxId []byte // pre-tx info
 	OutIdx int // index of pre-tx output
-	FromAddress []byte
+	FromAddress []byte // input-from == output-to
 }
 
 

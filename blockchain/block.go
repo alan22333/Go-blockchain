@@ -61,6 +61,6 @@ func CreateBlock(prevhash []byte, txs []*transaction.Transaction) *Block {
 
 func GenesisBlock() *Block {
 	// make a base-tx: generate init coin for the God
-	tx := transaction.BaseTx([]byte("god address: alan"))
+	tx := transaction.BaseTx([]byte("alan"))
 	return CreateBlock([]byte{}, []*transaction.Transaction{tx})
 }
