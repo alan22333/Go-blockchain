@@ -37,7 +37,7 @@ func (tx *Transaction) SetID() {
 	tx.ID = tx.TxHash()
 }
 
-
+// tx in gensis-block, mine init-coin for the god alan
 func BaseTx(ToAddress []byte) *Transaction{
 	txIn := TxInput{
 		TxId: []byte{},

@@ -9,29 +9,32 @@ import (
 	"goblockchain/utils"
 )
 
+// block euqals linkedlist of blocks
 type BlockChain struct {
 	Blocks []*Block
 }
 
-func (bc *BlockChain) AddBlock(txs []*transaction.Transaction) {
-	newBlock := CreateBlock(bc.Blocks[len(bc.Blocks)-1].Hash, txs)
-	bc.Blocks = append(bc.Blocks, newBlock)
-}
-
+// init a new blockchain
 func CreateBlockChain() *BlockChain {
 	blockchain := BlockChain{}
 	blockchain.Blocks = append(blockchain.Blocks, GenesisBlock())
 	return &blockchain
 }
 
-// Create traction: from to amount
-// 1. find unspent output（交易图回溯算法）
+// add new block into blockchain(package txs)
+func (bc *BlockChain) AddBlock(txs []*transaction.Transaction) {
+	newBlock := CreateBlock(bc.Blocks[len(bc.Blocks)-1].Hash, txs)
+	bc.Blocks = append(bc.Blocks, newBlock)
+}
+
+// Key: How To Create A Traction ?
+// get user's all unspent txs（交易图回溯算法）
 func (bc *BlockChain) FindUnspentTransactions(from []byte) []transaction.Transaction {
-	var unSpentTxs []transaction.Transaction // 当前用户的未使用交易切片
-	spentTxs := make(map[string][]int)       // 标记交易的输出已经被使用，交易ID => {输出的某个索引}，切片中一个元素表示该索引的输出在未来被使用了
+	var unSpentTxs []transaction.Transaction // 用于记录当前用户的未使用交易切片
+	spentTxs := make(map[string][]int)       // 用于标记交易的输出已经被使用（仅仅标记已经被使用），交易ID => {输出的某个索引}
 
 	// range blocks in the blockchain
-	for idx := len(bc.Blocks)-1; idx >= 0; idx-- {
+	for idx := len(bc.Blocks) - 1; idx >= 0; idx-- { // 从新到旧地遍历区块，避免重复访问
 		block := bc.Blocks[idx]
 		// range txs in the block
 		for _, tx := range block.Transactions {
@@ -42,7 +45,7 @@ func (bc *BlockChain) FindUnspentTransactions(from []byte) []transaction.Transac
 				if spentTxs[txID] != nil { // 检查已经使用的输出的前提是，存在已经使用的输出，否则直接到下一个if
 					for _, spentOut := range spentTxs[txID] { // 检查当前交易中的每一个已经使用过的并标记过的输出（索引）
 						if spentOut == outIdx { // 恰好为当前输出
-							continue IterOutputs // 则不用添加，直接检查下一个输出即可
+							continue IterOutputs // 则不用添加，直接检查下一个输出即可，label语法用于跳出\跳过多层循环
 						}
 					}
 				}
@@ -63,8 +66,9 @@ func (bc *BlockChain) FindUnspentTransactions(from []byte) []transaction.Transac
 	return unSpentTxs
 }
 
+// get user's all unspent-outputs(UTXOs)
 func (bc *BlockChain) FindUTXOs(address []byte) (int, map[string]int) {
-	unspentOuts := make(map[string]int)               // 当前用户所有未使用的输出（交易ID+输出索引）
+	unspentOuts := make(map[string]int)               // 当前用户所有未使用的输出（交易ID+输出索引 确定一个输出）
 	unspentTxs := bc.FindUnspentTransactions(address) // 当前用户所有未使用的交易
 	accumulated := 0
 Work:
@@ -84,6 +88,7 @@ Work:
 	return accumulated, unspentOuts
 }
 
+// get user's target unspent-outputs(UTXOs) for a tx-amount
 func (bc *BlockChain) FindSpendableOutputs(address []byte, amount int) (int, map[string]int) {
 	unspentOuts := make(map[string]int)
 	unspentTxs := bc.FindUnspentTransactions(address)
@@ -106,22 +111,22 @@ Work:
 	return accumulated, unspentOuts
 }
 
+// create a new tx
 func (bc *BlockChain) CreateTransaction(from, to []byte, amount int) (*transaction.Transaction, bool) {
 	// 直观上的一笔交易构成：发送者、接收者、数量
-	// 实际系统内部的数据结构构成：交易哈希（ID）、若干输入（TxInput）、若干输出（TxOutput）
+	// 实际UTXO系统内部的数据结构构成：交易哈希（ID）、若干输入（TxInput）、若干输出（TxOutput）
 
 	txInputs := make([]transaction.TxInput, 0)
 	txOutputs := make([]transaction.TxOutput, 0)
-
-	// input come from output
+	// 1. build TxInputs: inputs come from outputs(UTXOs)
 	total, unspentOuts := bc.FindSpendableOutputs(from, amount)
 	if total < amount {
 		fmt.Println("Not enough coins!")
-		// return nil,false
-		return &transaction.Transaction{},false
+		// return nil,false (this is better actually)
+		return &transaction.Transaction{}, false
 	}
 	for txId, outIndex := range unspentOuts {
-		id,err := hex.DecodeString(txId)
+		id, err := hex.DecodeString(txId)
 		utils.Handle(err)
 		txInput := transaction.TxInput{
 			TxId:        id,
@@ -130,32 +135,29 @@ func (bc *BlockChain) CreateTransaction(from, to []byte, amount int) (*transacti
 		}
 		txInputs = append(txInputs, txInput)
 	}
-
-	// output divde into change-back and to-addr
+	// 2. build TxOutputs: output can divde into change-back and sent-amount
 	txOutputs = append(txOutputs, transaction.TxOutput{
-		Value: amount,
+		Value:     amount,
 		ToAddress: to,
 	})
 	if total > amount {
 		txOutputs = append(txOutputs, transaction.TxOutput{
-			Value: total - amount,
+			Value:     total - amount,
 			ToAddress: from,
 		})
-	} 
-
-	// set hash
+	}
+	// 3. set hash
 	tx := transaction.Transaction{
 		// ID: []byte{},
-		ID: nil,
-		Inputs: txInputs,
+		ID:      nil,
+		Inputs:  txInputs,
 		Outputs: txOutputs,
 	}
 	tx.SetID()
-
-	return &tx,true
+	return &tx, true
 }
 
-// simulate package and mine
-func (bc *BlockChain) Mine(txs []*transaction.Transaction){
+// simulate packaging and mining
+func (bc *BlockChain) Mine(txs []*transaction.Transaction) {
 	bc.AddBlock(txs)
 }

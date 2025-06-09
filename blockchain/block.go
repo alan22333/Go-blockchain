@@ -8,6 +8,7 @@ import (
 	"time"
 )
 
+// block: basic info + txs
 type Block struct {
 	Timestamp int64
 	Hash      []byte
@@ -28,6 +29,7 @@ func (b *Block) BackTrasactionSummary() []byte {
 	return summary
 }
 
+// compute and set block hash
 func (b *Block) SetHash() {
 	information := bytes.Join(
 		[][]byte{
@@ -43,6 +45,7 @@ func (b *Block) SetHash() {
 	b.Hash = hash[:]
 }
 
+// create new block
 func CreateBlock(prevhash []byte, txs []*transaction.Transaction) *Block {
 	block := Block{
 		Timestamp:    time.Now().Unix(),
@@ -59,6 +62,7 @@ func CreateBlock(prevhash []byte, txs []*transaction.Transaction) *Block {
 	return &block
 }
 
+// create genesis-block
 func GenesisBlock() *Block {
 	// make a base-tx: generate init coin for the God
 	tx := transaction.BaseTx([]byte("alan"))

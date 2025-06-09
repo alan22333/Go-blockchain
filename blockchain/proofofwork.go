@@ -16,7 +16,7 @@ func (b *Block) GetTarget() []byte {
 	return target.Bytes()
 }
 
-// hash with nonce
+// join with nonce
 func (b *Block) GetBase4Nonce(nonce int64) []byte{
 	data := bytes.Join(
 		[][]byte{
@@ -31,7 +31,7 @@ func (b *Block) GetBase4Nonce(nonce int64) []byte{
 	return data
 }
 
-// find right nonce
+// find right nonce (mine)
 func (b *Block)FindNonce() int64{
 	var intHash big.Int
 	var intTarget big.Int
@@ -54,7 +54,7 @@ func (b *Block)FindNonce() int64{
 	return nonce
 }
 
-// all node can validate the block
+// validate the block: compare with the target
 func (b *Block) ValidatePoW() bool {
 	var intHash big.Int
 	var intTarget big.Int
