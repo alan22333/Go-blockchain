@@ -45,7 +45,7 @@ func BaseTx(ToAddress []byte) *Transaction{
 		FromAddress: []byte{},
 	}
 	txOut := TxOutput{
-		Value: constcoe.Initcoin,
+		Value: constcoe.InitCoin,
 		ToAddress: ToAddress,
 	}
 	tx := &Transaction{

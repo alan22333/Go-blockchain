@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"log"
+	"os"
 )
 
 // simple err handler
@@ -21,3 +22,10 @@ func ToHexInt(num int64) []byte {
 	return buff.Bytes()
 }
 
+// check file
+func FileExists(fileAddr string) bool{
+	if _,err := os.Stat(fileAddr);os.IsNotExist(err){
+		return false
+	}
+	return true
+}

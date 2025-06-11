@@ -3,6 +3,7 @@ package blockchain
 import (
 	"bytes"
 	"crypto/sha256"
+	"encoding/gob"
 	"goblockchain/transaction"
 	"goblockchain/utils"
 	"time"
@@ -63,8 +64,26 @@ func CreateBlock(prevhash []byte, txs []*transaction.Transaction) *Block {
 }
 
 // create genesis-block
-func GenesisBlock() *Block {
+func GenesisBlock(addr []byte) *Block {
 	// make a base-tx: generate init coin for the God
-	tx := transaction.BaseTx([]byte("alan"))
-	return CreateBlock([]byte{}, []*transaction.Transaction{tx})
+	tx := transaction.BaseTx(addr)
+	block := CreateBlock([]byte("base"), []*transaction.Transaction{tx})
+	block.SetHash()
+	return block
+}
+
+// Serialize and Deserialize
+func (b *Block) Serialize() []byte{
+	var res bytes.Buffer
+	encoder := gob.NewEncoder(&res)
+	err := encoder.Encode(b)
+	utils.Handle(err)
+	return res.Bytes()
+}
+func DeSerialize(data []byte) *Block{
+	var block Block
+	decoder := gob.NewDecoder(bytes.NewReader(data))
+	err := decoder.Decode(&block)
+	utils.Handle(err)
+	return &block
 }
